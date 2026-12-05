@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#e6eaf0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="app-version" content="2026-11-17.4">
+<meta name="app-version" content="2026-12-05.1">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ты гений">
 <link rel="manifest" href="manifest.json">
@@ -163,6 +163,8 @@ button { cursor: pointer; }
 .ex { margin: 6px 0 0; max-width: 34ch; font-family: var(--font-word); font-style: italic; font-size: 18px; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
 .ex-big { font-size: 22px; color: var(--ink); max-width: 30ch; }
 .ex-tr { margin: 2px 0 0; max-width: 36ch; color: var(--ink-3); font-size: 14.5px; line-height: 1.35; text-wrap: pretty; }
+.more-m { margin: 6px 0 0; max-width: 36ch; color: var(--ink-2); font-size: 14.5px; line-height: 1.4; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.more-m b { font-weight: 600; color: var(--ink-3); }
 .build-tr { margin: 10px auto 0; text-align: center; color: var(--ink-2); font-size: 16px; }
 .syn-in { box-shadow: inset 0 0 0 1.5px var(--good); }
 .syn-out { color: var(--ink-2); }
@@ -566,6 +568,8 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
 .ws-top .ipa { margin: 0; }
 .ws-ru { margin: 0; font-size: 20px; font-weight: 600; }
 .ws-h { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
+.ws-more { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 10px 12px 10px 30px; border-radius: 12px; background: var(--paper-2); font-size: 16px; line-height: 1.35; }
+.ws-more li::marker { color: var(--ink-3); }
 .ws-ex { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ws-ex li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: start; padding: 10px 12px; border-radius: 12px; background: var(--paper-2); }
 .ws-ex .en { margin: 0; font-family: var(--font-word); font-size: 18px; line-height: 1.35; }
@@ -800,6 +804,8 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
       <div id="awSenses"></div>
       <label for="awRu">Перевод</label>
       <input id="awRu" placeholder="Нажми варианты выше или напиши свой">
+      <label for="awMore">Другие значения</label>
+      <input id="awMore" placeholder="Через точку с запятой: железо; утюг">
       <label for="awEx">Пример по-английски</label>
       <input id="awEx" lang="en" autocapitalize="sentences" placeholder="Пример подставится сам, можно написать свой">
       <p class="aw-status" id="awExStatus" aria-live="polite"></p>
@@ -863,6 +869,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     human: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg>',
     video: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M10.5 9.5v5l4.3-2.5z" fill="currentColor" stroke="none"/></svg>',
     example: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5h-9l-4 3v-3H5A1.5 1.5 0 0 1 3.5 15V7.5A1.5 1.5 0 0 1 5 6z"/></svg>',
+    eye: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
     share: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6v10h12v-10h-2.5"/></svg>',
     back: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>',
     play: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg>',
@@ -1030,12 +1037,48 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     return out;
   }
   const mainTr = w => { const e = examplesOf(w)[0]; return e && w.ex && sameText(e.en, w.ex) ? e.ru : ''; };
+  // meanings.txt: «word | meaning; meaning; …» — other meanings of the word that are not in its main translation
+  let MORE = new Map(), meaningsText = '';
+  function parseMeanings(text) {
+    const map = new Map();
+    String(text || '').replace(/^﻿/, '').split(/\r?\n/).forEach(raw => {
+      const line = raw.trim();
+      if (!line || line.startsWith('//') || line.startsWith('#')) return;
+      const i = line.indexOf('|');
+      if (i <= 0) return;
+      const key = line.slice(0, i).trim().toLowerCase().replace(/\s+/g, ' ');
+      const list = line.slice(i + 1).split(/[;|]/).map(x => x.trim()).filter(Boolean);
+      if (key && list.length) map.set(key, list);
+    });
+    return map;
+  }
+  async function loadMeanings() {
+    try {
+      const res = await fetch('meanings.txt', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const text = await res.text();
+      if (text === meaningsText) return;
+      meaningsText = text; MORE = parseMeanings(text);
+      if (tab === 'cards' && card && card.flipped === false) { const b = $('#card .back'); if (b) b.innerHTML = faceHTML(card.w, 'back'); }
+      if (wsWord && !$('#wordSheet').hidden && document.activeElement !== $('#wsNote')) renderWordSheet();
+    } catch (e) { /* no meanings yet */ }
+  }
+  function moreOf(w) {
+    if (!w) return [];
+    const base = w.key.replace(/^to /, '');
+    const list = MORE.get(w.key) || (base !== w.key && !KEYMAP.has(base) ? MORE.get(base) : null) || w.more || [];
+    const main = meaningsOf(w);
+    return list.filter(m => !main.has(m.toLowerCase()));
+  }
+  const moreLineHTML = w => { const m = moreOf(w); return m.length ? `<p class="more-m"><b>Ещё:</b> ${m.slice(0, 3).map(esc).join(' · ')}${m.length > 3 ? ` · +${m.length - 3}` : ''}</p>` : ''; };
+  const moreSheetHTML = w => { const m = moreOf(w); return m.length ? `<h3 class="ws-h">Другие значения</h3><ul class="ws-more">${m.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; };
   const pool = () => S.group ? WORDS.filter(w => w.group === S.group) : WORDS;
 
   async function loadWords(opts = {}) {
     lastFetch = Date.now();
     loadAudioIndex();
     loadExamples();
+    loadMeanings();
     try {
       const res = await fetch('words.txt', { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1554,6 +1597,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
           ${enFirst ? '' : `<div class="cue">${esc(w.ru)}</div>`}
           <div class="word" lang="en">${esc(w.en)}</div>${ipaHTML(w)}
           ${withEx ? `<p class="ex" lang="en">${esc(w.ex)}</p>${side === 'back' && mainTr(w) ? `<p class="ex-tr">${esc(mainTr(w))}</p>` : ''}` : ''}
+          ${side === 'back' ? moreLineHTML(w) : ''}
           ${side === 'back' ? noteLine(w) : (noteOf(w) ? (card && card.hint ? noteLine(w) : `<button class="btn-link" type="button" data-act="card-hint">Своя подсказка</button>`) : '')}
         </div>${chipsHTML(w, withEx, side === 'back')}`;
     }
@@ -1562,6 +1606,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
         ${enFirst ? `<div class="cue" lang="en">${esc(w.en)}</div>` : ''}
         <div class="ru">${esc(w.ru)}</div>
         ${exHere ? `<p class="ex" lang="en">${esc(w.ex)}</p>${mainTr(w) ? `<p class="ex-tr">${esc(mainTr(w))}</p>` : ''}` : ''}
+        ${side === 'back' ? moreLineHTML(w) : ''}
         ${side === 'back' ? noteLine(w) : (noteOf(w) ? (card && card.hint ? noteLine(w) : `<button class="btn-link" type="button" data-act="card-hint">Своя подсказка</button>`) : '')}
       </div><div class="chips">${exHere ? `<button class="chip" type="button" data-act="say-ex" data-key="${esc(w.key)}">${ICON.example}<span>Пример</span></button><button class="chip" type="button" data-act="say-ex-slow" data-key="${esc(w.key)}">${ICON.snail}<span>Медленно</span></button>` : ''}${side === 'back' ? infoChip(w) : ''}</div>`;
   }
@@ -1794,7 +1839,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     const p = ses.plan.get(w.key);
     ses.cur = { w, type: p.stages[p.at] };
     if (ses.cur.type === 'cloze-pick') ses.cur.ex = pickSentence(w, t => !!maskInfo(w, t));
-    ses.st = null; ses.opts = null; ses.hint = 0;
+    ses.st = null; ses.opts = null; ses.hint = 0; ses.showRu = false;
   }
   function learnResult(ok) {
     const w = ses.cur.w, p = ses.plan.get(w.key);
@@ -1994,6 +2039,11 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
   function hintPattern(en, level) {
     return en.split('/')[0].trim().split(/\s+/).map(word => Array.from(word).map((ch, i) => (i < level || !/\p{L}/u.test(ch)) ? ch : '_').join('')).join('   ');
   }
+  // gap exercises: the translation stays hidden until asked for, so the word is guessed from the sentence; after the answer it is shown
+  function gapRuHTML(ru, open, act) {
+    if (!ru) return '';
+    return open ? `<div class="ru-sm">${esc(ru)}</div>` : `<button class="chip" type="button" data-act="${act}">${ICON.eye}<span>Показать перевод</span></button>`;
+  }
   // words with a common meaning (достигать: achieve / attain) must not be distractors for each other
   function meaningsOf(w) {
     if (!w._m) w._m = new Set(w.ru.toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[;,]/).map(t => t.trim()).filter(Boolean));
@@ -2029,14 +2079,14 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
 
     if (type === 'intro') {
       const leechHint = isLeech(SRS[w.key]) && !noteOf(w) ? `<p class="leech-hint">Это слово ты забыл ${plural(SRS[w.key].lapses, ['раз', 'раза', 'раз'])}. Придумай к нему ассоциацию: так оно запомнится быстрее.</p>` : '';
-      prompt = `${topHTML(w)}<div class="word" lang="en">${esc(w.en)}</div>${ipaHTML(w)}<div class="ru-sm">${esc(w.ru)}</div>${w.ex ? `<p class="ex" lang="en">${esc(w.ex)}</p>` : ''}${noteLine(w)}${leechHint}${chipsHTML(w, !!w.ex)}
+      prompt = `${topHTML(w)}<div class="word" lang="en">${esc(w.en)}</div>${ipaHTML(w)}<div class="ru-sm">${esc(w.ru)}</div>${w.ex ? `<p class="ex" lang="en">${esc(w.ex)}</p>` : ''}${moreLineHTML(w)}${noteLine(w)}${leechHint}${chipsHTML(w, !!w.ex)}
         <button class="btn-link" type="button" data-act="word-info" data-key="${esc(w.key)}">${noteOf(w) ? 'Изменить подсказку' : 'Придумать подсказку'}</button>`;
       answer = `<div class="after"><button class="btn btn-primary" type="button" data-act="intro-next">Запомнил, дальше</button></div>`;
     } else if (field) {
       const correct = ses.opts.indexOf(w[field]);
       if (type === 'pick-ru') prompt = `${topHTML(w)}<div class="word" lang="en">${esc(w.en)}</div>${ipaHTML(w)}${chipsHTML(w, false)}`;
       else if (type === 'pick-en') prompt = `${topHTML(w)}<div class="ru">${esc(w.ru)}</div>`;
-      else prompt = `${topHTML(w)}<p class="ex ex-big" lang="en">${maskedHTML(w, xt)}</p><div class="ru-sm">${esc(w.ru)}</div>`;
+      else prompt = `${topHTML(w)}<p class="ex ex-big" lang="en">${maskedHTML(w, xt)}</p>${gapRuHTML(w.ru, !!st || ses.showRu, 'show-ru')}`;
       answer = `<div class="options" role="group" aria-label="Варианты ответа">${ses.opts.map((o, i) => {
         let cls = 'opt';
         if (st) cls += i === correct ? ' right' : i === st.choice ? ' wrong' : ' dim';
@@ -2062,7 +2112,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
       if (type === 'type-en') prompt = `${topHTML(w)}<div class="ru">${esc(w.ru)}</div>${ses.hint && !st && maskInfo(w) ? `<p class="ex" lang="en">${maskedHTML(w)}</p>` : ''}`;
       else if (type === 'listen') prompt = `${topHTML(w)}<button class="play-big" type="button" data-act="replay" aria-label="Прослушать ещё раз">${ICON.play}</button><div class="play-row"><button class="chip" type="button" data-act="replay">${ICON.repeat}<span>Ещё раз</span></button><button class="chip" type="button" data-act="replay-slow">${ICON.snail}<span>Медленно</span></button>${w.ex ? `<button class="chip" type="button" data-act="say-ex" data-key="${esc(w.key)}">${ICON.example}<span>В предложении</span></button>` : ''}</div>`;
       else if (type === 'listen-ru') prompt = `${topHTML(w)}<button class="play-big" type="button" data-act="replay-ru" aria-label="Прослушать перевод ещё раз">${ICON.play}</button><div class="play-row"><button class="chip" type="button" data-act="replay-ru">${ICON.repeat}<span>Ещё раз</span></button><button class="chip" type="button" data-act="replay-ru-slow">${ICON.snail}<span>Медленно</span></button>${st ? '' : `<button class="chip" type="button" data-act="show-ru">${ICON.example}<span>${ses.showRu ? esc(w.ru) : 'Показать текст'}</span></button>`}</div>`;
-      else prompt = `${topHTML(w)}<p class="ex ex-big" lang="en">${maskedHTML(w, xt)}</p><div class="ru-sm">${esc(w.ru)}</div>`;
+      else prompt = `${topHTML(w)}<p class="ex ex-big" lang="en">${maskedHTML(w, xt)}</p>${gapRuHTML(w.ru, !!st || ses.showRu, 'show-ru')}`;
       if (ses.hint && !st) prompt += `<p class="hint" lang="en" aria-label="Подсказка">${esc(hintPattern(type === 'cloze' ? maskInfo(w, xt).form : w.en, ses.hint))}</p>`;
       answer = `<form class="write" id="writeForm" autocomplete="off" novalidate>
           <input id="answer" class="answer-input" lang="en" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Напиши по-английски" aria-label="Ответ по-английски"${st ? ' readonly' : ''} value="${st ? esc(st.input) : ''}">
@@ -2455,7 +2505,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     words.forEach(w => { const s = SRS[w.key]; if (isFresh(s)) c.fresh++; else if (s.kn) c.known++; else if (isStuck(s)) c.stuck++; else if (s.st !== 'review') c.learn++; else c.rev++; });
     $('#listStats').innerHTML = `<span><b>${words.length}</b> всего</span><span><b>${c.fresh}</b> новых</span><span><b>${c.learn}</b> учу</span>${c.stuck ? `<span><b>${c.stuck}</b> изучить</span>` : ''}<span><b>${c.rev}</b> на повторении</span><span><b>${c.known}</b> знаю</span>`;
     const q = listQuery.trim().toLowerCase();
-    const found = q ? words.filter(w => w.en.toLowerCase().includes(q) || w.ru.toLowerCase().includes(q)) : words;
+    const found = q ? words.filter(w => w.en.toLowerCase().includes(q) || w.ru.toLowerCase().includes(q) || moreOf(w).some(m => m.toLowerCase().includes(q))) : words;
     const shown = found.slice(0, listLimit);
     let html = '', lastGroup = null;
     shown.forEach(w => {
@@ -2506,6 +2556,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
       <div class="ws-top">${ipaHTML(w)}${statusTag(w)}</div>
       <p class="ws-ru">${esc(w.ru)}</p>
       ${chipsHTML(w, false)}
+      ${moreSheetHTML(w)}
       ${ex.length ? `<h3 class="ws-h">Примеры</h3><ul class="ws-ex">${ex.map((x, i) => `<li><p class="en" lang="en">${esc(x.en)}</p>${x.ru ? `<p class="tr">${esc(x.ru)}</p>` : ''}<span class="ws-play"><button class="mini" type="button" data-act="ws-ex" data-i="${i}" aria-label="Прослушать пример">${ICON.play}</button><button class="mini" type="button" data-act="ws-ex-slow" data-i="${i}" aria-label="Прослушать медленно">${ICON.snail}</button></span></li>`).join('')}</ul>` : ''}
       ${syn}
       <h3 class="ws-h">Своя подсказка</h3>
@@ -3596,7 +3647,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
       const correct = it.opts.indexOf(it.w);
       let prompt;
       if (it.type === 'ru') prompt = `<p class="vb-label">Какое слово значит</p><div class="ru">${esc(it.w.ru)}</div>`;
-      else if (it.type === 'cloze') prompt = `<p class="vb-label">Какое слово пропущено</p><p class="ex ex-big" lang="en">${st ? esc(it.ex.en) : maskedHTML(it.w, it.ex.en)}</p>${it.ex.ru ? `<p class="ex-tr">${esc(it.ex.ru)}</p>` : ''}`;
+      else if (it.type === 'cloze') prompt = `<p class="vb-label">Какое слово пропущено</p><p class="ex ex-big" lang="en">${st ? esc(it.ex.en) : maskedHTML(it.w, it.ex.en)}</p>${it.ex.ru ? (st || S2.showRu ? `<p class="ex-tr">${esc(it.ex.ru)}</p>` : `<button class="chip" type="button" data-act="cf-show-ru">${ICON.eye}<span>Показать перевод</span></button>`) : ''}`;
       else prompt = `<p class="vb-label">Какое слово прозвучало</p><button class="play-big small" type="button" data-act="replay" data-key="${esc(it.w.key)}" aria-label="Прослушать ещё раз">${ICON.play}</button>`;
       body = `<div class="prompt">${prompt}</div>
         <div class="options" role="group" aria-label="Варианты ответа">${it.opts.map((o, i) => {
@@ -3622,7 +3673,8 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
   Object.assign(ACTS, {
     'cf-start': () => startConfuse(),
     'cf-opt': el => cfChoose(Number(el.dataset.i)),
-    'cf-next': () => { const S2 = CF.ses; if (!S2) return; S2.i++; S2.st = null; render(); }
+    'cf-next': () => { const S2 = CF.ses; if (!S2) return; S2.i++; S2.st = null; S2.showRu = false; render(); },
+    'cf-show-ru': () => { const S2 = CF.ses; if (!S2 || S2.st) return; S2.showRu = true; render(); }
   });
 
   /* ================= Грамматика B1 ================= */
@@ -4030,6 +4082,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
       }
       if (res.status === 304) return { notModified: true };
       if (opts.repo && !res.ok) {
+        if (res.status === 404 && opts.allow404) return null;
         if (res.status === 401) throw syncError('Ключ не подходит или отозван. Создай новый ключ и вставь его в настройках.');
         if (res.status === 409) throw Object.assign(syncError('conflict'), { conflict: true });
         if (res.status === 403 || res.status === 404) throw syncError('У ключа нет доступа к списку слов. Создай ключ заново: в «Repository access» выбери wordsUSS, право Contents — Read and write.');
@@ -4365,6 +4418,20 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     }
     return 'saved';
   }
+  const MEANINGS_HEAD = '// Другие значения слов из words.txt — те, что не вошли в основной перевод.\n// Формат: слово | значение; значение; значение. Слово пишется так же, как в words.txt.\n// Приложение показывает их на обороте карточки, при знакомстве со словом и в карточке слова.\n\n';
+  async function commitMeanings(e) {   // the word's other meanings go to meanings.txt
+    const repo = repoName(), key = keyOfEn(e.en);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const meta = await Sync.api(`/repos/${repo}/contents/meanings.txt?ref=main`, { repo: true, allow404: true });
+      const text = meta ? b64dec(meta.content || '') : '';
+      if (parseMeanings(text).has(key)) return;
+      const body = (text.trim() ? text.replace(/\s*$/, '\n') : MEANINGS_HEAD) + `${e.en} | ${e.more.join('; ')}\n`;
+      try {
+        await Sync.api(`/repos/${repo}/contents/meanings.txt`, { method: 'PUT', repo: true, body: Object.assign({ message: 'Другие значения: ' + e.en, content: b64enc(body), branch: 'main' }, meta ? { sha: meta.sha } : {}) });
+        return;
+      } catch (err) { if (!err.conflict || attempt === 2) throw err; }
+    }
+  }
   async function savePendingWord(e) {
     e.status = 'saving'; e.err = ''; savePending(); refreshPendingViews();
     try {
@@ -4372,6 +4439,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
       e.status = 'saved'; e.savedAt = Date.now();
       toast(`«${e.en}» сохранено на GitHub. Озвучка появится через пару минут`);
       [3, 6, 10].forEach(m => setTimeout(() => { loadWords(); }, m * MIN));
+      if (e.more && e.more.length) commitMeanings(e).catch(() => toast(`Другие значения «${e.en}» не сохранились на GitHub. Их можно дописать в meanings.txt`));
     } catch (err) {
       e.status = 'local'; e.err = err.userMessage ? err.message : 'Не получилось сохранить на GitHub.';
     }
@@ -4383,7 +4451,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     PENDING.forEach(e => {
       const key = keyOfEn(e.en);
       if (KEYMAP.has(key)) return;
-      const w = { en: e.en, ru: e.ru, ex: e.ex || '', group: e.group, key, pending: true };
+      const w = { en: e.en, ru: e.ru, ex: e.ex || '', group: e.group, key, pending: true, more: e.more || [] };
       WORDS.push(w); KEYMAP.set(key, w);
       if (!GROUPS.includes(e.group)) GROUPS.push(e.group);
     });
@@ -4448,6 +4516,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
   function openAddWord(prefill) {
     const f = $('#addForm');
     f.reset();
+    $('#awMore').dataset.edited = ''; $('#awSenses')._senses = null;
     $('#awSenses').innerHTML = ''; $('#awExList').innerHTML = ''; $('#awExStatus').textContent = ''; $('#awDup').textContent = ''; $('#awSave').textContent = '';
     $('#awSave').className = 'aw-status'; $('#awNewGroup').hidden = true;
     const groups = GROUPS.includes('Мои слова') ? GROUPS : ['Мои слова'].concat(GROUPS);
@@ -4470,6 +4539,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     const token = ++awToken, term = en.replace(/^to\s+/i, '');
     const box = $('#awSenses'), exBox = $('#awExList'), exSt = $('#awExStatus');
     box.innerHTML = '<p class="aw-status">Ищу перевод в Викисловаре…</p>';
+    box._senses = null; awFillMore();
     exBox.innerHTML = ''; exSt.textContent = 'Ищу примеры с переводом. Это может занять до 20 секунд.';
     Lookup.translations(term).then(async senses => {
       if (token !== awToken) return;
@@ -4481,8 +4551,10 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
         return;
       }
       box.innerHTML = senses.map(x => `<div class="aw-sense">${x.gloss ? `<span class="aw-gloss" lang="en">${esc(x.gloss)}</span>` : ''}<div class="aw-chips">${x.ru.slice(0, 6).map(t => `<button class="aw-chip" type="button" data-act="aw-ru" data-v="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('')}</div></div>`).join('');
+      box._senses = senses;
       if (!$('#awRu').value.trim()) senses[0].ru.slice(0, 2).forEach(awToggleRu);
       else awPaintRu();
+      awFillMore();
     }).catch(() => { if (token === awToken) box.innerHTML = '<p class="aw-status">Викисловарь не ответил. Напиши перевод сам.</p>'; });
     Lookup.examples(term).then(list => {
       if (token !== awToken) return;
@@ -4497,7 +4569,20 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     const parts = awParts(), i = parts.indexOf(v);
     if (i >= 0) parts.splice(i, 1); else parts.push(v);
     $('#awRu').value = parts.join(', ');
-    awPaintRu();
+    awPaintRu(); awFillMore();
+  }
+  // other meanings: one or two translations from each Wiktionary sense that is not the chosen main one; editable by hand
+  function awFillMore() {
+    const inp = $('#awMore');
+    if (!inp || inp.dataset.edited === '1') return;
+    const senses = $('#awSenses')._senses || [], main = new Set(awParts().map(x => x.toLowerCase())), out = [], used = new Set(main);
+    senses.forEach(x => {
+      if (x.ru.some(t => main.has(t.toLowerCase()))) return;
+      const pick = x.ru.filter(t => !used.has(t.toLowerCase())).slice(0, 2);
+      pick.forEach(t => used.add(t.toLowerCase()));
+      if (pick.length) out.push(pick.join(', '));
+    });
+    inp.value = out.slice(0, 5).join('; ');
   }
   function awPaintRu() { const parts = awParts(); $$('#awSenses .aw-chip').forEach(b => b.setAttribute('aria-pressed', String(parts.includes(b.dataset.v)))); }
   function awPaintEx() { const v = $('#awEx').value.trim(), list = $('#awExList')._list || []; $$('#awExList button').forEach(b => b.setAttribute('aria-pressed', String(list[Number(b.dataset.i)] && list[Number(b.dataset.i)].en === v))); }
@@ -4512,6 +4597,8 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     if (awCheckDup()) { sv.textContent = 'Такое слово уже есть.'; sv.className = 'aw-status warn'; return; }
     if (group === '__new') group = $('#awNewGroup').value.replace(/[#;\n]/g, ' ').replace(/\s+/g, ' ').trim() || 'Мои слова';
     const e = { en, ru, ex, group, at: Date.now(), status: 'local' };
+    const more = $('#awMore').value.split(';').map(x => x.replace(/[|\n]/g, ' ').replace(/\s+/g, ' ').trim()).filter(x => x && x.toLowerCase() !== ru.toLowerCase()).slice(0, 12);
+    if (more.length) e.more = more;
     PENDING.push(e); savePending();
     mergePending();
     if (!PRIO.includes(keyOfEn(en))) { PRIO.unshift(keyOfEn(en)); savePrio(); }
@@ -4791,6 +4878,8 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
   $('#awEn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(awTimer); findWord(); } });
   $('#awRu').addEventListener('input', awPaintRu);
   $('#awGroup').addEventListener('change', e => { const n = $('#awNewGroup'); n.hidden = e.target.value !== '__new'; if (!n.hidden) n.focus(); });
+  $('#awMore').addEventListener('input', e => { e.target.dataset.edited = '1'; });
+  $('#awRu').addEventListener('input', () => awFillMore());
   $('#awEx').addEventListener('input', awPaintEx);
   $('#openSettings').addEventListener('click', () => { syncSettingsUI(); Sync.paint(); openSheet('#settings'); });
   $('#group').addEventListener('change', e => { Player.stop(); S.group = e.target.value; saveSettings(); card = null; ses = null; trainMode = null; openKey = null; listLimit = 300; render(); });
