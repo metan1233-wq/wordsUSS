@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#e6eaf0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="app-version" content="2026-12-15.1">
+<meta name="app-version" content="2026-12-17.1">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ты гений">
 <link rel="manifest" href="manifest.json">
@@ -958,6 +958,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
   let loadState = wordsText ? 'ok' : 'loading';
   let lastFetch = 0;
   let AUDIO = store.get('tg:audio', null);
+  let ORDER = store.get('tg:order', null) || {};   // place of each word in the queue of new words
 
   const view = $('#view');
   let tab = ['cards', 'train', 'list', 'profile'].includes(store.get('tg:tab')) ? store.get('tg:tab') : 'cards';
@@ -1081,6 +1082,7 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     loadAudioIndex();
     loadExamples();
     loadMeanings();
+    loadOrder();
     try {
       const res = await fetch('words.txt', { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1104,6 +1106,18 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
       if (!wordsText) { loadState = 'error'; render(); }
       else if (opts.manual) toast('Нет связи с сайтом. Работаю с сохранённым списком');
     }
+  }
+  async function loadOrder() {
+    try {
+      const res = await fetch('order.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const next = await res.json();
+      if (!next || typeof next !== 'object' || JSON.stringify(next) === JSON.stringify(ORDER)) return;
+      const first = !Object.keys(ORDER).length;
+      ORDER = next; store.set('tg:order', ORDER);
+      // the very first load: a new word already on screen was picked without the order — pick again
+      if (first && tab === 'cards' && card && !card.flipped && isFresh(SRS[card.w.key]) && !PRIO.includes(card.w.key)) { card = null; render(); }
+    } catch (e) { /* порядка ещё нет: новые слова идут по списку */ }
   }
   async function loadAudioIndex() {
     if (IS_PREVIEW) return;
@@ -1444,15 +1458,18 @@ code { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-fami
     SRS[w.key] = prev && prev.st !== 'new' ? prev : { st: 'new', last: Date.now() };
     saveSrs();
   }
+  // new words: first the ones queued by hand (added in the app, «учить первым»), then from simple to hard —
+  // by the place in order.json: CEFR level A1 → C2, inside a level from frequent to rare (tools/build_levels.py)
   function freshOrder(list) {
-    const slot = new Map(), seenInGroup = {};
-    pool().forEach(w => { seenInGroup[w.group] = (seenInGroup[w.group] || 0) + 1; slot.set(w.key, seenInGroup[w.group] * 1000 + GROUPS.indexOf(w.group)); });
     const pr = new Map(PRIO.map((k, i) => [k, i]));
+    const pos = new Map(pool().map((w, i) => [w.key, i]));
+    const ranks = Object.values(ORDER), mid = ranks.length ? ranks.length / 2 : 0;
+    const rank = w => { const r = ORDER[w.key]; return typeof r === 'number' ? r : mid; };
     return list.slice().sort((a, b) => {
       const pa = pr.has(a.key), pb = pr.has(b.key);
       if (pa !== pb) return pa ? -1 : 1;
       if (pa && pb) return pr.get(a.key) - pr.get(b.key);
-      return (slot.get(a.key) || 0) - (slot.get(b.key) || 0);
+      return (rank(a) - rank(b)) || ((pos.get(a.key) || 0) - (pos.get(b.key) || 0));
     });
   }
 
