@@ -1,14 +1,1 @@
-  ! нейроголос «from my point of view»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «Can I ask you something? It's about work»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «no problem»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «have a nice day»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «I'm working on a new design.»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «No, that's not what I meant at all.»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «"How long does it take?" "It depends."»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «I'm not sure I understand what you want.»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «Nice to meet you too.»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «It was nice to meet you. See you soon!»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «The food here is not bad.»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «OK, I have to go. See you around.»: No audio was received. Please verify that your parameters are correct.
-  ! нейроголос «Sorry for the late reply, I've been very»: No audio was received. Please verify that your parameters are correct.
-Слов: 3101. Новых файлов: нейроголос слов 96, примеров 96, переводов 96, живых записей 0, доп. примеров и историй 192. Удалено лишних: 0.
+Слов: 3101. Новых файлов: нейроголос слов 0, примеров 0, переводов 0, живых записей 0, доп. примеров и историй 0. Удалено лишних: 0.
