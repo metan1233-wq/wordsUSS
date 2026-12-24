@@ -3203,3 +3203,6 @@ financially ; финансово ; He is financially independent.
 thereafter ; после этого ; He moved to Spain and thereafter rarely visited us.
 climate change ; изменение климата ; Climate change affects everyone.
 dramatically ; резко, значительно ; Prices rose dramatically.
+
+# Engineer
+spalling ; выкрашивание, разрушение поверхности (космин в.в., космина о.а.), выкрашивание, разрушение поверхности (космин в.в., космина о.а.), выкрашивание, разрушение поверхности (космин в.в., космина о.а.)
