@@ -3209,3 +3209,4 @@ spalling ; выкрашивание, разрушение поверхности
 tapered ; конический ; He tapered off to one cigarette a day.
 sherical ; сферический
 roller ; ролик, колёсико ; Roller skating is fun.
+fatigue ; усталость, утомление ; Fatigue took over.
