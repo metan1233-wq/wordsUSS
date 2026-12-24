@@ -3104,3 +3104,4 @@ to set up a meeting | Let's set up a meeting for Monday. = Давай назна
 any questions | That's all from me. Any questions? = У меня всё. Есть вопросы? | Any questions before we start? = Есть вопросы, прежде чем мы начнём? | If there are any questions, ask me now. = Если есть вопросы, задавайте сейчас. | ~ any comments
 to be on the same page | Let's make sure we're on the same page. = Давайте убедимся, что мы понимаем всё одинаково. | Good, now we're on the same page. = Отлично, теперь мы друг друга понимаем. | Are we all on the same page? = Мы все одинаково это понимаем? | ~ to agree, to understand each other
 tapered | He tapered off to one cigarette a day. = Он снизил потребление до одной сигареты в день.
+roller | Roller skating is fun. = Кататься на роликах здорово.
